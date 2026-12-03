@@ -36,6 +36,7 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
+    private final com.commerce.auth.service.LoginAttemptService loginAttemptService;
 
 
     @PostMapping("/register")
@@ -77,7 +78,9 @@ public class AuthController {
             HttpServletRequest httpRequest
     ) {
 
+        loginAttemptService.register(request.email());
         LoginResponse response = authService.login(request, httpRequest);
+        loginAttemptService.clear(request.email());
 
         return ResponseEntity.ok(
                 ApiResponse.<LoginResponse>builder()
