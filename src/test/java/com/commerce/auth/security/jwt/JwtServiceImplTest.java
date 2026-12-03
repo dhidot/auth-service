@@ -20,6 +20,8 @@ import io.jsonwebtoken.security.Keys;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
@@ -30,9 +32,6 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class JwtServiceImplTest {
-
-    private static final String LEGACY_SECRET =
-            "legacy-hs256-secret-for-tests-0123456789abcdef";
 
     private JwtProperties properties;
     private JwtKeys keys;
@@ -262,10 +261,7 @@ class JwtServiceImplTest {
     @Test
     void hs256SignedWithThePublicKey_isRejected() {
         // Classic algorithm-confusion attack: use the (public) RSA key
-        // bytes as an HMAC secret. Must fail even with a legacy secret on.
-        properties.setSecret(LEGACY_SECRET);
-        rebuild();
-
+        // bytes as an HMAC secret.
         String token = Jwts.builder()
                 .issuer("careertrack-auth").audience().add("careertrack-api").and()
                 .subject(UUID.randomUUID().toString())
@@ -277,73 +273,25 @@ class JwtServiceImplTest {
     }
 
     // =================================================================
-    // Transition: legacy HS256 tokens (ADR 0001, stage B)
+    // HMAC tokens from before ADR 0001 are no longer accepted
     // =================================================================
 
-    private String legacyToken(User user, String type) {
-        return Jwts.builder()
+    @ParameterizedTest
+    @ValueSource(ints = {32, 48, 64})
+    void hmacTokensAreRejected(int secretBytes) {
+        // HS256, HS384 and HS512, otherwise in the current token format.
+        String token = Jwts.builder()
+                .header().keyId(keys.keyId()).and()
                 .id(UUID.randomUUID().toString())
-                .subject(user.getUsername())
-                .claim("type", type)
-                .claim("tokenVersion", user.getTokenVersion())
-                .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + 900_000))
-                .signWith(Keys.hmacShaKeyFor(LEGACY_SECRET.getBytes(StandardCharsets.UTF_8)), Jwts.SIG.HS256)
-                .compact();
-    }
-
-    @Test
-    void legacyToken_isAcceptedWhileTheSecretIsConfigured() {
-        properties.setSecret(LEGACY_SECRET);
-        rebuild();
-        User user = activeUser();
-
-        assertEquals("dhito", jwtService.extractSubject(legacyToken(user, "ACCESS")));
-        assertTrue(jwtService.isTokenValid(legacyToken(user, "ACCESS"), user));
-        assertTrue(jwtService.isRefreshTokenValid(legacyToken(user, "REFRESH"), user));
-    }
-
-    @Test
-    void legacyToken_isAcceptedWhateverHmacStrengthTheOldVersionPicked() {
-        // Old code: signWith(key) without an algorithm, so JJWT chose
-        // HS256/384/512 from the secret length (64+ bytes -> HS512).
-        String longSecret = "x".repeat(64);
-        properties.setSecret(longSecret);
-        rebuild();
-        User user = activeUser();
-
-        String hs512 = Jwts.builder()
-                .id(UUID.randomUUID().toString())
-                .subject(user.getUsername())
-                .claim("type", "ACCESS")
+                .issuer("careertrack-auth").audience().add("careertrack-api").and()
+                .subject(UUID.randomUUID().toString())
+                .claim("type", "REFRESH")
                 .claim("tokenVersion", 0)
                 .expiration(new Date(System.currentTimeMillis() + 900_000))
-                .signWith(Keys.hmacShaKeyFor(longSecret.getBytes(StandardCharsets.UTF_8)))
+                .signWith(Keys.hmacShaKeyFor("x".repeat(secretBytes).getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        String header = new String(
-                Base64.getUrlDecoder().decode(hs512.substring(0, hs512.indexOf('.'))),
-                StandardCharsets.UTF_8);
-        assertTrue(header.contains("\"HS512\""), header);
-        assertTrue(jwtService.isTokenValid(hs512, user));
-    }
-
-    @Test
-    void legacyToken_isRejectedOnceTheSecretIsRemoved() {
-        User user = activeUser();
-
-        assertThrows(JwtException.class, () -> jwtService.extractAllClaims(legacyToken(user, "ACCESS")));
-    }
-
-    @Test
-    void legacyToken_forAnotherUsername_isRejected() {
-        properties.setSecret(LEGACY_SECRET);
-        rebuild();
-        User owner = activeUser();
-        User other = activeUser();
-        other.setUsername("someone-else");
-
-        assertFalse(jwtService.isTokenValid(legacyToken(owner, "ACCESS"), other));
+        assertThrows(JwtException.class, () -> jwtService.extractAllClaims(token));
     }
 
     @Test

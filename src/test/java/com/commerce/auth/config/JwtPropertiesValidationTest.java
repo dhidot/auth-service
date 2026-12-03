@@ -15,9 +15,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class JwtPropertiesValidationTest {
 
-    private static final String VALID_SECRET =
-            "0123456789abcdef0123456789abcdef"; // 32 ASCII bytes
-
     // Only presence is validated here; parsing is covered by JwtKeysTest.
     private static final String PRIVATE_KEY = "jwt.private-key=placeholder-not-parsed-in-this-test";
 
@@ -58,12 +55,11 @@ class JwtPropertiesValidationTest {
     // ---------------------------------------------------------------
 
     @Test
-    void startsWithAPrivateKeyAndNoLegacySecret() {
+    void startsWithAPrivateKey() {
         runner.withPropertyValues(PRIVATE_KEY)
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     JwtProperties properties = context.getBean(JwtProperties.class);
-                    assertThat(properties.hasLegacySecret()).isFalse();
                     assertThat(properties.getIssuer()).isEqualTo("careertrack-auth");
                     assertThat(properties.getAudience()).isEqualTo("careertrack-api");
                 });
@@ -95,52 +91,10 @@ class JwtPropertiesValidationTest {
                 });
     }
 
-    // ---------------------------------------------------------------
-    // Legacy HS256 secret (optional, transition only)
-    // ---------------------------------------------------------------
-
     @Test
-    void acceptsA32ByteLegacySecret() {
-        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=" + VALID_SECRET)
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context.getBean(JwtProperties.class).hasLegacySecret()).isTrue();
-                });
-    }
-
-    @Test
-    void treatsABlankLegacySecretAsDisabled() {
-        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=   ")
-                .run(context -> {
-                    assertThat(context).hasNotFailed();
-                    assertThat(context.getBean(JwtProperties.class).hasLegacySecret()).isFalse();
-                });
-    }
-
-    @Test
-    void failsWhenLegacySecretPlaceholderIsUnresolved() {
-        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=${JWT_SECRET}")
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(rootMessage(context.getStartupFailure()))
-                            .contains("unresolved placeholder");
-                });
-    }
-
-    @Test
-    void failsWhenLegacySecretIsShorterThan32Bytes() {
-        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=" + VALID_SECRET.substring(1))
-                .run(context -> {
-                    assertThat(context).hasFailed();
-                    assertThat(rootMessage(context.getStartupFailure()))
-                            .contains("at least 32 bytes");
-                });
-    }
-
-    @Test
-    void measuresLegacySecretInUtf8BytesNotCharacters() {
-        // 11 characters x 3 bytes = 33 bytes: accepted.
-        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=" + "€".repeat(11))
+    void ignoresALeftoverSecret() {
+        // JWT_SECRET may still be set on a server after the upgrade.
+        runner.withPropertyValues(PRIVATE_KEY, "jwt.secret=leftover")
                 .run(context -> assertThat(context).hasNotFailed());
     }
 

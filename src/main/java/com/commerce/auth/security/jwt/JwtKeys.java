@@ -2,11 +2,9 @@ package com.commerce.auth.security.jwt;
 
 import com.commerce.auth.config.JwtProperties;
 import io.jsonwebtoken.security.Jwks;
-import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.RsaPublicJwk;
 import org.springframework.stereotype.Component;
 
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateCrtKey;
@@ -15,7 +13,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * Signing material for JWTs (ADR 0001).
@@ -42,7 +39,6 @@ public class JwtKeys {
     private final RSAPrivateCrtKey privateKey;
     private final RSAPublicKey publicKey;
     private final RsaPublicJwk publicJwk;
-    private final SecretKey legacyHmacKey;
 
     public JwtKeys(JwtProperties properties) {
         this.privateKey = parsePrivateKey(properties.getPrivateKey());
@@ -53,9 +49,6 @@ public class JwtKeys {
                 .publicKeyUse("sig")
                 .idFromThumbprint()
                 .build();
-        this.legacyHmacKey = properties.hasLegacySecret()
-                ? Keys.hmacShaKeyFor(properties.getSecret().getBytes(StandardCharsets.UTF_8))
-                : null;
     }
 
     public RSAPrivateCrtKey privateKey() {
@@ -73,11 +66,6 @@ public class JwtKeys {
     /** JWKS document served at /.well-known/jwks.json. */
     public Map<String, Object> jwks() {
         return Map.of("keys", java.util.List.of(publicJwk));
-    }
-
-    /** HS256 key for verifying pre-RS256 tokens, if still configured. */
-    public Optional<SecretKey> legacyHmacKey() {
-        return Optional.ofNullable(legacyHmacKey);
     }
 
     // ------------------------------------------------------------------

@@ -7,7 +7,6 @@ Created on 25/07/2026
 Version 1.0
 */
 
-import com.commerce.auth.config.JwtProperties;
 import com.commerce.auth.config.enums.AccountStatus;
 import com.commerce.auth.config.enums.RoleName;
 import com.commerce.auth.entity.Role;
@@ -44,9 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = {
-        "jwt.secret=CareerTrackTestOnlySecretKey_0123456789ABCDEF0123456789"
-})
+@SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Testcontainers
@@ -73,7 +70,7 @@ class MeEndpointIntegrationTest {
     private JwtService jwtService;
 
     @Autowired
-    private JwtProperties jwtProperties;
+    private com.commerce.auth.security.jwt.JwtKeys jwtKeys;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -283,8 +280,10 @@ class MeEndpointIntegrationTest {
         Instant now = Instant.now();
 
         String expiredJwt = Jwts.builder()
+                .header().keyId(jwtKeys.keyId()).and()
                 .id(UUID.randomUUID().toString())
-                .subject(user.getUsername())
+                .issuer("careertrack-auth").audience().add("careertrack-api").and()
+                .subject(user.getId().toString())
                 .claim("type", "ACCESS")
                 .claim(
                         "tokenVersion",
@@ -301,10 +300,7 @@ class MeEndpointIntegrationTest {
                         )
                 )
                 .signWith(
-                        Keys.hmacShaKeyFor(
-                                jwtProperties.getSecret()
-                                        .getBytes(StandardCharsets.UTF_8)
-                        )
+                        jwtKeys.privateKey(), Jwts.SIG.RS256
                 )
                 .compact();
 
@@ -615,23 +611,21 @@ class MeEndpointIntegrationTest {
     }
 
     @Test
-    void legacyHs256TokenStillWorksDuringTransition() throws Exception {
+    void oldHmacTokenIsRejected() throws Exception {
         User user = createUser(RoleName.USER);
 
-        // Exactly what the previous Auth version issued.
-        String legacy = Jwts.builder()
+        // Exactly what the version before ADR 0001 issued.
+        String old = Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .subject(user.getUsername())
                 .claim("type", "ACCESS")
                 .claim("tokenVersion", 0)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 900_000))
-                .signWith(Keys.hmacShaKeyFor(
-                        jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8)))
+                .signWith(Keys.hmacShaKeyFor("x".repeat(32).getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(legacy)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.username").value(user.getUsername()));
+        mockMvc.perform(get("/api/auth/me").header("Authorization", bearer(old)))
+                .andExpect(status().isUnauthorized());
     }
 }

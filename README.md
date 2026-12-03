@@ -54,7 +54,6 @@ Aplikasi berjalan di port `8081`. Semua credential dibaca dari environment varia
 | `DB_USERNAME` | Ya | User database |
 | `DB_PASSWORD` | Ya | Password database |
 | `JWT_PRIVATE_KEY` | Ya | RSA private key (≥ 2048 bit, PKCS#8 PEM, atau PEM yang di-base64 dalam satu baris) untuk menandatangani token RS256. Kalau kosong, rusak, atau terlalu pendek, aplikasi **menolak start**. |
-| `JWT_SECRET` | Tidak (transisi) | Secret HS256 lama. **Hanya** dipakai untuk memeriksa token yang terbit sebelum pindah ke RS256, dan dihapus setelah masa transisi 7 hari (ADR 0001). Kalau di-set, minimal 32 byte. |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Ya | Akun admin bootstrap |
 | `REVOCATIONS_INTERNAL_API_KEY` | Tidak (sampai gateway memakainya) | Key untuk `GET /internal/revocations`, yang di-polling gateway untuk daftar token yang dicabut. Kosong berarti endpoint nonaktif (404). Kalau di-set, minimal 32 karakter. |
 | `NOTIFICATION_ENABLED` | Tidak | Default `false`. `true` untuk mengirim email verifikasi lewat Notification Service |
