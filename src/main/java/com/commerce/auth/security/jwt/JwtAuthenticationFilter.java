@@ -33,6 +33,9 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** Request attribute with the login session (JWT sid) of the caller. */
+    public static final String SESSION_ID = "careertrack.sessionId";
+
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtService jwtService;
@@ -97,6 +100,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
+
+                    jwtService.extractSessionId(token).ifPresent(sessionId ->
+                            request.setAttribute(SESSION_ID, sessionId));
                 }
             }
 
