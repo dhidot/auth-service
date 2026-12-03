@@ -37,16 +37,9 @@ import java.util.UUID;
  * {@code username} (display only), {@code type}, {@code tokenVersion},
  * {@code jti}, {@code iat}, {@code exp}.
  *
- * <p><b>Accepted tokens</b>:
- * <ul>
- *   <li>RS256 signed by our key ({@code kid} must match), with the
- *       expected {@code iss} and {@code aud}.</li>
- *   <li>Transition only: legacy HS256 tokens (sub = username, no
- *       iss/aud) while {@code jwt.secret} is still configured.</li>
- * </ul>
- * Everything else is rejected, including {@code alg: none} and the
- * classic confusion attack of an HS256 token "signed" with the public
- * key: the HMAC key is only ever the legacy secret, never the RSA key.
+ * <p><b>Accepted tokens</b>: RS256 signed by our key ({@code kid} must
+ * match), with the expected {@code iss} and {@code aud}. Everything else
+ * is rejected, including {@code alg: none} and HMAC tokens.
  */
 @Service
 @RequiredArgsConstructor
@@ -61,7 +54,6 @@ public class JwtServiceImpl implements JwtService {
     static final String CLAIM_USERNAME = "username";
 
     private static final String RS256 = "RS256";
-    private static final Set<String> LEGACY_HMAC_ALGORITHMS = Set.of("HS256", "HS384", "HS512");
     private static final long CLOCK_SKEW_SECONDS = 30;
 
     private final JwtProperties jwtProperties;
@@ -130,15 +122,6 @@ public class JwtServiceImpl implements JwtService {
                 return jwtKeys.publicKey();
             }
 
-            // The previous version called signWith(key) without an
-            // algorithm, so JJWT picked HS256/384/512 from the secret's
-            // length. Production tokens can be any of the three.
-            if (LEGACY_HMAC_ALGORITHMS.contains(alg)) {
-                return jwtKeys.legacyHmacKey()
-                        .orElseThrow(() -> new UnsupportedJwtException(
-                                "Legacy HMAC tokens are no longer accepted"));
-            }
-
             throw new UnsupportedJwtException("Unsupported JWT algorithm");
         }
 
@@ -159,9 +142,7 @@ public class JwtServiceImpl implements JwtService {
 
         Claims claims = jws.getPayload();
 
-        if (RS256.equals(jws.getHeader().getAlgorithm())) {
-            requireIssuerAndAudience(claims);
-        }
+        requireIssuerAndAudience(claims);
 
         return claims;
     }
@@ -198,19 +179,9 @@ public class JwtServiceImpl implements JwtService {
         }
     }
 
-    /**
-     * Subject matches the user: UUID for current tokens; username only
-     * for legacy tokens (no {@code iss}), which never carry a UUID sub.
-     */
     private static boolean subjectMatches(Claims claims, User user) {
-        String subject = claims.getSubject();
-        if (subject == null) {
-            return false;
-        }
-        if (claims.getIssuer() != null) {
-            return user.getId() != null && subject.equals(user.getId().toString());
-        }
-        return subject.equals(user.getUsername());
+        return user.getId() != null
+                && user.getId().toString().equals(claims.getSubject());
     }
 
     private boolean hasValidCommonClaims(

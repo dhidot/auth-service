@@ -20,16 +20,12 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
 
-    /**
-     * Loads the user named by a token's {@code sub}: a UUID for current
-     * tokens, or a username for legacy tokens during the transition
-     * (ADR 0001, stage B).
-     */
+    /** Loads the user named by a token's {@code sub}, which is a user UUID. */
     public UserDetails loadUserBySubject(String subject) {
         UUID id = parseUuid(subject);
 
         if (id == null) {
-            return loadUserByUsername(subject);
+            throw new UsernameNotFoundException("User not found");
         }
 
         User user = userRepository.findWithAuthoritiesById(id)

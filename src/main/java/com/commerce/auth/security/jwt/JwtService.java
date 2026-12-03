@@ -30,10 +30,7 @@ public interface JwtService {
         return generateRefreshToken(user, UUID.randomUUID());
     }
 
-    /**
-     * The verified {@code sub}: a user UUID for current tokens, or a
-     * username for legacy HS256 tokens during the transition.
-     */
+    /** The verified {@code sub}: a user UUID. */
     String extractSubject(String token);
 
     /** The verified {@code sid}, absent for tokens issued before ADR 0001. */
