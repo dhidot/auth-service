@@ -100,7 +100,8 @@ class LogoutAllIntegrationTest {
                 {
                     "username": "%s",
                     "email": "%s",
-                    "password": "SecurePassword123!"
+                    "password": "SecurePassword123!",
+                    "termsVersion": "2026-12-05"
                 }
                 """.formatted(username, email);
 

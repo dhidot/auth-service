@@ -90,7 +90,8 @@ class RegistrationIntegrationTest {
                 {
                     "username": "%s",
                     "email": "%s",
-                    "password": "%s"
+                    "password": "%s",
+                    "termsVersion": "2026-12-05"
                 }
                 """.formatted(username, email, PASSWORD);
     }
@@ -462,13 +463,70 @@ class RegistrationIntegrationTest {
                                         {
                                             "username": "%s",
                                             "email": "%s",
-                                            "password": "Password123"
+                                            "password": "Password123",
+                                            "termsVersion": "2026-12-05"
                                         }
                                         """.formatted(username, email))
                 )
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message")
                         .value("This password is too common. Please choose a different one."));
+
+        assertTrue(userRepository.findByEmail(email).isEmpty());
+    }
+
+    // TEST: Consent to the Terms and Privacy Policy is required and stored
+
+    private String registerJsonWithTerms(String username, String email, String termsLine) {
+        return """
+                {
+                    "username": "%s",
+                    "email": "%s",
+                    "password": "%s"%s
+                }
+                """.formatted(username, email, PASSWORD, termsLine);
+    }
+
+    @Test
+    void register_whenValid_shouldStoreTermsVersionAndTime()
+            throws Exception {
+
+        String username = uniqueUsername();
+        User savedUser = registerAndFindUser(username, emailFor(username));
+
+        assertEquals("2026-12-05", savedUser.getTermsVersion());
+        assertNotNull(savedUser.getTermsAcceptedAt());
+    }
+
+    @Test
+    void register_withoutTermsVersion_shouldReturn400AndNotCreateUser()
+            throws Exception {
+
+        String username = uniqueUsername();
+        String email = emailFor(username);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJsonWithTerms(username, email, "")))
+                .andExpect(status().isBadRequest());
+
+        assertTrue(userRepository.findByEmail(email).isEmpty());
+    }
+
+    @Test
+    void register_withOldTermsVersion_shouldReturn400AndNotCreateUser()
+            throws Exception {
+
+        String username = uniqueUsername();
+        String email = emailFor(username);
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registerJsonWithTerms(username, email,
+                                ",\n    \"termsVersion\": \"2020-01-01\"")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("Please accept the latest Terms and Privacy Policy."));
 
         assertTrue(userRepository.findByEmail(email).isEmpty());
     }

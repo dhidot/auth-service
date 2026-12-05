@@ -9,6 +9,7 @@ Version 1.0
 
 import com.commerce.auth.config.enums.AccountStatus;
 import com.commerce.auth.security.PasswordPolicy;
+import com.commerce.auth.security.TermsConsent;
 import com.commerce.auth.config.enums.RoleName;
 import com.commerce.auth.dto.request.LogoutRequest;
 import com.commerce.auth.dto.request.RefreshTokenRequest;
@@ -90,6 +91,9 @@ class AuthServiceImplTest {
     @Mock
     private PasswordPolicy passwordPolicy;
 
+    @Mock
+    private TermsConsent termsConsent;
+
     @InjectMocks
     private AuthServiceImpl authService;
 
@@ -100,7 +104,8 @@ class AuthServiceImplTest {
         validRequest = new RegisterRequest(
                 USERNAME,
                 EMAIL,
-                PASSWORD
+                PASSWORD,
+                "2026-12-05"
         );
     }
 
@@ -461,7 +466,8 @@ class AuthServiceImplTest {
         RegisterRequest request = new RegisterRequest(
                 "dhito",
                 rawEmail,
-                "SecurePassword123!"
+                "SecurePassword123!",
+                "2026-12-05"
         );
 
         Role userRole = mock(Role.class);
