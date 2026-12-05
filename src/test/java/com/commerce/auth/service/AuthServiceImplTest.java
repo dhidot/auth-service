@@ -8,6 +8,7 @@ Version 1.0
 */
 
 import com.commerce.auth.config.enums.AccountStatus;
+import com.commerce.auth.security.PasswordPolicy;
 import com.commerce.auth.config.enums.RoleName;
 import com.commerce.auth.dto.request.LogoutRequest;
 import com.commerce.auth.dto.request.RefreshTokenRequest;
@@ -85,6 +86,9 @@ class AuthServiceImplTest {
 
     @Mock
     private TokenRevocationService tokenRevocationService;
+
+    @Mock
+    private PasswordPolicy passwordPolicy;
 
     @InjectMocks
     private AuthServiceImpl authService;

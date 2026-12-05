@@ -3,8 +3,8 @@ package com.commerce.auth.service.serviceImpl;
 /*
 @Author Didot
 Created on 25/07/2026
-@Last Modified on 25/07/2026 22:08
-Version 1.0
+@Last Modified on 05/12/2026
+Version 1.1
 */
 
 import com.commerce.auth.config.enums.AccountStatus;
@@ -20,6 +20,7 @@ import com.commerce.auth.entity.RefreshToken;
 import com.commerce.auth.entity.Role;
 import com.commerce.auth.entity.User;
 import com.commerce.auth.exception.BadRequestException;
+import com.commerce.auth.security.PasswordPolicy;
 import com.commerce.auth.exception.ConflictException;
 import com.commerce.auth.exception.UnauthorizedException;
 import com.commerce.auth.notification.VerificationEmailRequested;
@@ -62,6 +63,7 @@ public class AuthServiceImpl implements AuthService {
     private final EmailVerificationService emailVerificationService;
     private final ApplicationEventPublisher eventPublisher;
     private final TokenRevocationService tokenRevocationService;
+    private final PasswordPolicy passwordPolicy;
 
 
     private void validateRegisterRequest(
@@ -90,14 +92,17 @@ public class AuthServiceImpl implements AuthService {
         String normalizedEmail =
                 EmailNormalizer.normalize(request.email());
 
-        // 2. Validasi duplicate email dan username
+        // 2. Tolak password umum / yang memuat username atau email
+        passwordPolicy.check(request.password(), request.username(), normalizedEmail);
+
+        // 3. Validasi duplicate email dan username
         validateRegisterRequest(request, normalizedEmail);
 
-        // 3. Hash password
+        // 4. Hash password
         String hashedPassword =
                 passwordEncoder.encode(request.password());
 
-        // 4. Role ditentukan oleh backend
+        // 5. Role ditentukan oleh backend
         Role role = roleRepository
                 .findByName(RoleName.USER)
                 .orElseThrow(() ->
@@ -106,7 +111,7 @@ public class AuthServiceImpl implements AuthService {
                         )
                 );
 
-        // 5. Build user
+        // 6. Build user
         User user = User.builder()
                 .username(request.username())
                 .email(normalizedEmail)
@@ -117,10 +122,10 @@ public class AuthServiceImpl implements AuthService {
                 .accountStatus(AccountStatus.PENDING_VERIFICATION)
                 .build();
 
-        // 6. Assign default role
+        // 7. Assign default role
         user.getRoles().add(role);
 
-        // 7. Persist user
+        // 8. Persist user
         User savedUser = userRepository.save(user);
 
         // Create the raw verification token and persist its hash in this
@@ -131,7 +136,7 @@ public class AuthServiceImpl implements AuthService {
         eventPublisher.publishEvent(new VerificationEmailRequested(
                 savedUser.getId(), savedUser.getEmail(), savedUser.getUsername(), rawVerificationToken));
 
-        // 8. Response
+        // 9. Response
         return new RegisterResponse(
                 savedUser.getId(),
                 savedUser.getUsername(),
