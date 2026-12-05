@@ -3,8 +3,8 @@ package com.commerce.auth.dto.request;
 /*
 @Author Didot
 Created on 25/07/2026
-@Last Modified on 25/07/2026 22:06
-Version 1.0
+@Last Modified on 05/12/2026
+Version 1.1
 */
 
 import com.commerce.auth.config.enums.RoleName;
@@ -31,6 +31,11 @@ public record RegisterRequest(
                 regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
                 message = "Password must contain uppercase, lowercase, and number"
         )
-        String password
+        String password,
+
+        // Date of the Terms and Privacy Policy the user agreed to.
+        @NotBlank(message = "Please accept the Terms and Privacy Policy")
+        @Size(max = 20)
+        String termsVersion
 ) {
 }

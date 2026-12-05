@@ -57,6 +57,7 @@ Aplikasi berjalan di port `8081`. Semua credential dibaca dari environment varia
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Ya | Akun admin bootstrap |
 | `REVOCATIONS_INTERNAL_API_KEY` | Tidak (sampai gateway memakainya) | Key untuk `GET /internal/revocations`, yang di-polling gateway untuk daftar token yang dicabut. Kosong berarti endpoint nonaktif (404). Kalau di-set, minimal 32 karakter. |
 | `NOTIFICATION_ENABLED` | Tidak | Default `false`. `true` untuk mengirim email verifikasi lewat Notification Service |
+| `TERMS_VERSION` | Tidak | Default `2026-12-05`. Versi Terms + Privacy yang wajib disetujui saat daftar; harus sama dengan `TERMS_VERSION` di frontend |
 | `NOTIFICATION_SERVICE_URL` | Tidak | Default `http://localhost:8082` |
 | `NOTIFICATION_INTERNAL_API_KEY` | Jika notifikasi aktif | Key internal ke Notification Service |
 | `VERIFICATION_PAGE_URL` | Tidak | Default `http://localhost:3000/verify-email` |

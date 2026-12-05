@@ -87,7 +87,8 @@ class AuthControllerTest {
                 {
                     "username": "%s",
                     "email": "%s",
-                    "password": "%s"
+                    "password": "%s",
+                    "termsVersion": "2026-12-05"
                 }
                 """.formatted(username, email, password);
     }

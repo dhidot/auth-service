@@ -41,6 +41,12 @@ public class User {
 
     private LocalDateTime updatedAt;
 
+    // Proof of consent: Terms and Privacy Policy version, and when.
+    @Column(length = 20)
+    private String termsVersion;
+
+    private LocalDateTime termsAcceptedAt;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer tokenVersion = 0;
