@@ -445,4 +445,31 @@ class RegistrationIntegrationTest {
         assertEquals(Boolean.FALSE, savedUser.getEnabled());
         assertEquals(Boolean.FALSE, savedUser.getEmailVerified());
     }
+
+    // TEST: Common passwords are rejected and no user is created
+
+    @Test
+    void register_whenPasswordIsCommon_shouldReturn400AndNotCreateUser()
+            throws Exception {
+
+        String username = uniqueUsername();
+        String email = emailFor(username);
+
+        mockMvc.perform(
+                        post("/api/auth/register")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "username": "%s",
+                                            "email": "%s",
+                                            "password": "Password123"
+                                        }
+                                        """.formatted(username, email))
+                )
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message")
+                        .value("This password is too common. Please choose a different one."));
+
+        assertTrue(userRepository.findByEmail(email).isEmpty());
+    }
 }
