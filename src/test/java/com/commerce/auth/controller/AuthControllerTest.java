@@ -57,6 +57,9 @@ class AuthControllerTest {
     private com.commerce.auth.service.LoginAttemptService loginAttemptService;
 
     @MockitoBean
+    private com.commerce.auth.service.PasswordResetService passwordResetService;
+
+    @MockitoBean
     private com.commerce.auth.service.AdminTwoFactorService adminTwoFactorService;
 
     @MockitoBean
