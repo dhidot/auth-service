@@ -60,7 +60,7 @@ public final class HttpVerificationNotificationClient implements VerificationNot
                 .toBodilessEntity();
     }
 
-    private static void checkUrl(String value, String name, boolean allowPrivateDockerHost) {
+    static void checkUrl(String value, String name, boolean allowPrivateDockerHost) {
         URI uri;
         try {
             uri = URI.create(value);

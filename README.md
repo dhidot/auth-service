@@ -61,6 +61,7 @@ Aplikasi berjalan di port `8081`. Semua credential dibaca dari environment varia
 | `NOTIFICATION_SERVICE_URL` | Tidak | Default `http://localhost:8082` |
 | `NOTIFICATION_INTERNAL_API_KEY` | Jika notifikasi aktif | Key internal ke Notification Service |
 | `VERIFICATION_PAGE_URL` | Tidak | Default `http://localhost:3000/verify-email` |
+| `RESET_PASSWORD_PAGE_URL` | Tidak | Default `http://localhost:3000/reset-password`. Halaman frontend yang dibuka dari email reset password |
 
 Buat private key JWT (sekali saja per environment, **jangan di-commit**):
 
@@ -124,6 +125,8 @@ Compose menolak start kalau salah satu variable wajib belum diisi.
 |---|---|---|
 | POST | `/api/auth/register` | Publik |
 | POST | `/api/auth/verify-email` | Publik |
+| POST | `/api/auth/forgot-password` | Publik |
+| POST | `/api/auth/reset-password` | Publik |
 | POST | `/api/auth/login` | Publik (akun aktif dan terverifikasi) |
 | POST | `/api/auth/refresh` | Refresh token valid |
 | GET | `/api/auth/me` | Access token |

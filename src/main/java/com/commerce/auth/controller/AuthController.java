@@ -37,6 +37,7 @@ public class AuthController {
     private final AuthService authService;
     private final EmailVerificationService emailVerificationService;
     private final com.commerce.auth.service.LoginAttemptService loginAttemptService;
+    private final com.commerce.auth.service.PasswordResetService passwordResetService;
 
 
     @PostMapping("/register")
@@ -68,6 +69,37 @@ public class AuthController {
                 ApiResponse.<Void>builder()
                         .code("200")
                         .message("Email verified successfully")
+                        .build()
+        );
+    }
+
+    /** Same answer whether or not the email has an account. */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request
+    ) {
+
+        passwordResetService.requestReset(request.email());
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .code("200")
+                        .message("If an account exists for this email, we sent a link to reset the password.")
+                        .build()
+        );
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request
+    ) {
+
+        passwordResetService.resetPassword(request.token(), request.newPassword());
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .code("200")
+                        .message("Password reset successfully")
                         .build()
         );
     }
