@@ -38,6 +38,7 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final com.commerce.auth.service.LoginAttemptService loginAttemptService;
     private final com.commerce.auth.service.PasswordResetService passwordResetService;
+    private final com.commerce.auth.service.AccountService accountService;
 
 
     @PostMapping("/register")
@@ -147,6 +148,45 @@ public class AuthController {
                         .code("200")
                         .message("Success")
                         .data(response)
+                        .build()
+        );
+    }
+
+    /** A copy of everything Auth keeps about the signed-in user. */
+    @GetMapping("/account/export")
+    public ResponseEntity<ApiResponse<com.commerce.auth.dto.response.AccountExportResponse>> exportAccount(
+            Authentication authentication
+    ) {
+
+        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+
+        return ResponseEntity.ok(
+                ApiResponse.<com.commerce.auth.dto.response.AccountExportResponse>builder()
+                        .code("200")
+                        .message("Success")
+                        .data(accountService.export(principal.getUser().getId()))
+                        .build()
+        );
+    }
+
+    /** Deletes the signed-in user's account and all their data. Needs the password. */
+    @PostMapping("/account/delete")
+    public ResponseEntity<ApiResponse<Void>> deleteAccount(
+            Authentication authentication,
+            @RequestHeader(org.springframework.http.HttpHeaders.AUTHORIZATION) String authorization,
+            @Valid @RequestBody DeleteAccountRequest request
+    ) {
+
+        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+        // The same token is passed on to Career, so Career deletes only this user's data.
+        String accessToken = authorization.substring("Bearer ".length());
+
+        accountService.delete(principal.getUser().getId(), request.password(), accessToken);
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .code("200")
+                        .message("Account deleted")
                         .build()
         );
     }
