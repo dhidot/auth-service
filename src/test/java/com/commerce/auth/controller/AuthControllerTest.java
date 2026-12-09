@@ -60,6 +60,9 @@ class AuthControllerTest {
     private com.commerce.auth.service.PasswordResetService passwordResetService;
 
     @MockitoBean
+    private com.commerce.auth.service.AccountService accountService;
+
+    @MockitoBean
     private com.commerce.auth.service.AdminTwoFactorService adminTwoFactorService;
 
     @MockitoBean
