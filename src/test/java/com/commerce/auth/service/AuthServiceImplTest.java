@@ -105,7 +105,8 @@ class AuthServiceImplTest {
                 USERNAME,
                 EMAIL,
                 PASSWORD,
-                "2026-12-05"
+                "2026-12-05",
+                null
         );
     }
 
@@ -467,7 +468,8 @@ class AuthServiceImplTest {
                 "dhito",
                 rawEmail,
                 "SecurePassword123!",
-                "2026-12-05"
+                "2026-12-05",
+                null
         );
 
         Role userRole = mock(Role.class);
