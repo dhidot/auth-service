@@ -39,12 +39,16 @@ public class AuthController {
     private final com.commerce.auth.service.LoginAttemptService loginAttemptService;
     private final com.commerce.auth.service.PasswordResetService passwordResetService;
     private final com.commerce.auth.service.AccountService accountService;
+    private final com.commerce.auth.captcha.CaptchaVerifier captchaVerifier;
 
 
     @PostMapping("/register")
     public ResponseEntity<ApiResponse<RegisterResponse>> register(
             @Valid @RequestBody RegisterRequest request
     ) {
+
+        // Before anything is saved or emailed, so bots cannot make accounts.
+        captchaVerifier.verify(request.captchaToken());
 
         RegisterResponse response = authService.register(request);
 

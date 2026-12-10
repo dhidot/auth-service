@@ -63,6 +63,8 @@ Aplikasi berjalan di port `8081`. Semua credential dibaca dari environment varia
 | `VERIFICATION_PAGE_URL` | Tidak | Default `http://localhost:3000/verify-email` |
 | `RESET_PASSWORD_PAGE_URL` | Tidak | Default `http://localhost:3000/reset-password`. Halaman frontend yang dibuka dari email reset password |
 | `CAREER_SERVICE_URL` | Tidak | Default `http://localhost:8083`. Dipanggil saat user menghapus akun; di server `http://career:8083` |
+| `TURNSTILE_SECRET_KEY` | Tidak | Kunci rahasia Cloudflare Turnstile untuk CAPTCHA di halaman daftar. Kalau kosong, CAPTCHA mati (untuk laptop dan tes) |
+| `TURNSTILE_HOSTNAME` | Tidak | Kalau diisi (misalnya `careertrack.dev`), hanya token dari situs ini yang diterima |
 
 Buat private key JWT (sekali saja per environment, **jangan di-commit**):
 

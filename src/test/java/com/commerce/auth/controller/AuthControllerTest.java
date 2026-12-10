@@ -54,6 +54,9 @@ class AuthControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
+    private com.commerce.auth.captcha.CaptchaVerifier captchaVerifier;
+
+    @MockitoBean
     private com.commerce.auth.service.LoginAttemptService loginAttemptService;
 
     @MockitoBean

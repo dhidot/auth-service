@@ -36,6 +36,16 @@ public record RegisterRequest(
         // Date of the Terms and Privacy Policy the user agreed to.
         @NotBlank(message = "Please accept the Terms and Privacy Policy")
         @Size(max = 20)
-        String termsVersion
+        String termsVersion,
+
+        // Cloudflare Turnstile token from the sign-up form. Checked by CaptchaVerifier.
+        @Size(max = 2048)
+        String captchaToken
 ) {
+
+    /** Never prints the password or the CAPTCHA token. */
+    @Override
+    public String toString() {
+        return "RegisterRequest[username=" + username + ", termsVersion=" + termsVersion + "]";
+    }
 }
